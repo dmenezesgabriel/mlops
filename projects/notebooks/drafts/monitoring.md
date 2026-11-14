@@ -102,14 +102,20 @@ Ex: higer credit card limits for men
 
 _Relative order of the objects (Ex: Recomendations)_
 
-- Cumulative gain
-- Discounted cumulative gain (DCG)
-- Normalized DCG (NDCG)
-- Precision @k
-- Recall @k
-- Lift @k
+- **Cumulative gain**: does not consider the position of a result in the list
+- **Discounted cumulative gain (DCG)**: gives a penalty when a relevant result is further
+- **Normalized DCG (NDCG**): normalizes the evaluation irrespective of the list length
+- **Precision @k**: share of the relevant objects in top-K results
+- **Recall @k**: coverage of all relevant objects in top-K results
+- **Lift @k**: reflects an improvement over random ranking
 - top-k accuracy
 - MAP
+- Serendipity
+- Novelty
+- Diversity
+- Coverage
+- Popularity Bias
+- Custom metrics (e.g. weighted per segment)
 
 ## Business KPIs
 
@@ -129,4 +135,5 @@ Changes in the input feature distributions
 ## Output drift
 
 Change in the models predictions
+
 
