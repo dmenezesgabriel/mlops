@@ -7,8 +7,8 @@
 
 Trino's Hive connector needs a metastore. moto emulates the Glue Data Catalog
 (<stub> full database + table + partition surface (create/get/delete database,
-table, partition versions in `research_repos/moto/moto/glue/responses.py`;
-`get_databases` at `research_repos/moto/moto/glue/models.py:360`,
+table, partition versions in upstream `moto/glue/responses.py`;
+`get_databases` at upstream `moto/glue/models.py:360`,
 `batch_get_partition` at `:1240`)). Trino ships a native Glue metastore:
 `hive.metastore=glue` with `hive.metastore.glue.endpoint-url`,
 `hive.metastore.glue.region`, `hive.metastore.glue.aws-access-key`,

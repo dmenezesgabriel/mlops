@@ -11,7 +11,7 @@
 awswrangler is the strictest consumer and dictates artifact shapes:
 
 - CSV / DML results: needs `OutputLocation` ending `.csv`
-  (`research_repos/aws-sdk-pandas/awswrangler/athena/_read.py:209-238`) and
+  (upstream `awswrangler/athena/_read.py:209-238`) and
   reads the file with `quoting=csv.QUOTE_ALL`; the quoted header row is line 1
   (ADR-0010); deletes the sidecar `{path}.metadata` after reading.
 - TXT / UTILITY results (`SHOW CREATE TABLE`, `DESCRIBE`): `.txt`,
@@ -29,7 +29,7 @@ awswrangler is the strictest consumer and dictates artifact shapes:
   `{QueryID}-manifest.csv` (CTAS/INSERT/UNLOAD) and `.csv.metadata`/`.txt.metadata`
   sidecars under `OutputLocation` (AWS docs: `athena/latest/ug/querying-finding-output-files.html`).
 - moto's own stub just appends `{id}.csv` to a folder-`OutputLocation`
-  (`research_repos/moto/moto/athena/models.py:140`) — NOT a contract we copy;
+  (upstream `moto/athena/models.py:140`) — NOT a contract we copy;
   we own the semantics.
 
 ## Decision

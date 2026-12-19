@@ -7,7 +7,7 @@
 
 Deployment options for the emulator: (a) extend the moto server to also serve
 Athena ops, or (b) run an independent service on its own port. moto's Athena
-dispatch is coupled to moto's core (`research_repos/moto/moto/core/responses.py:462-464`
+dispatch is coupled to moto's core (upstream `moto/core/responses.py:462-464`
 parses `X-Amz-Target`; `moto/athena/urls.py:3` binds athena URL bases), and
 moto serves S3/Glue/STS on port 5000 in this repo's `docker-compose.yml`.
 Athena-local does **not** reuse moto internals (ADR-0008), so colocating inside
@@ -15,7 +15,7 @@ the moto process would force us to fork moto.
 
 Clients can already split endpoints cleanly:
 - awswrangler reads `athena_endpoint_url` at
-  `research_repos/aws-sdk-pandas/awswrangler/_utils.py:259-260` (resolution
+  upstream `awswrangler/_utils.py:259-260` (resolution
   `:255-280`);
 - boto3/botocore honor per-service `AWS_ENDPOINT_URL_ATHENA`;
 - terraform-provider-aws honors `AWS_ENDPOINT_URL_ATHENA` (AWS SDK Go v2

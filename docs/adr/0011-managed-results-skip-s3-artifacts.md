@@ -19,7 +19,7 @@ sends `StartQueryExecution` with **no** `ResultConfiguration` at all
 (`awswrangler/tests/unit/test_athena.py:125`).
 
 moto has no managed-results support: its Athena workgroup model holds only
-`ResultConfiguration` (`research_repos/moto/moto/athena/models.py:51`) and
+`ResultConfiguration` (upstream `moto/athena/models.py:51`) and
 its stub merely appends `{id}.csv` to a folder location (`:137-140`).
 
 ADR-0009 #4 requires the artifact writer to persist files before the

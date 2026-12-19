@@ -11,7 +11,7 @@ Consumers drive this machine:
 
 - awswrangler polls `GetQueryExecution` every 1.0 s until a terminal state
   (`_QUERY_FINAL_STATES = ["FAILED", "SUCCEEDED", "CANCELLED"]` at
-  `research_repos/aws-sdk-pandas/awswrangler/athena/_utils.py:41-42`);
+  upstream `awswrangler/athena/_utils.py:41-42`);
   cache reads `batch_get_query_execution`
   (`awswrangler/athena/_cache.py:36-45`).
 - `GetQueryResults` asked before completion gets a real-Athena 400

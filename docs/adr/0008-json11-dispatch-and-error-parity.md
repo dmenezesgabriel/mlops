@@ -14,15 +14,15 @@ operations, all `POST /`, dispatch via the `X-Amz-Target:
 AmazonAthena.<Operation>` header (measured from a live boto3 client against
 botocore 1.42.97; the target is `f"{targetPrefix}.{operation}"` — installed
 botocore `serialize.py:423-425`) — from the canonical model
-`research_repos/aws-cli/awscli/botocore/data/athena/2017-05-18/service-2.json`
+botocore `athena/2017-05-18/service-2.json`
 (byte-identical to the installed botocore model; verified shapes equal).
 moto shows the reference shapes of dispatch and error serialization:
-- `X-Amz-Target` split in `research_repos/moto/moto/core/responses.py:462-464`;
+- `X-Amz-Target` split in upstream `moto/core/responses.py:462-464`;
   request parsing from the service model via botocore parsers (`:468`).
 - Errors: body `{"__type": "<ShapeName>", "message": "<msg>"}` from
-  `research_repos/moto/moto/core/exceptions.py:100`; header
+  upstream `moto/core/exceptions.py:100`; header
   `X-Amzn-Errortype: <ShapeName>` and JSON-encoding of `__type` from
-  `research_repos/moto/moto/core/serialize.py:492,538`.
+  upstream `moto/core/serialize.py:492,538`.
 - Exception metadata (shape names + `httpStatusCode`) is in `service-2.json`:
   `InvalidRequestException` 400, `ResourceNotFoundException` 404,
   `TooManyRequestsException` 429, `InternalServerException` 500,

@@ -14,7 +14,7 @@ executions are stateful resources. Persistent options (DynamoDB, S3 JSON,
 SQLite inside the container) add machinery with no consumer benefit: none of
 the five target consumers require durability across emulator restarts, and the
 reference behavior (moto) is itself in-memory (registries live in
-`research_repos/moto/moto/athena/models.py` as Python dicts).
+upstream `moto/athena/models.py` as Python dicts).
 
 ## Decision
 

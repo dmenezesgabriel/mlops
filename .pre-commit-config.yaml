@@ -11,10 +11,10 @@ repos:
     rev: v0.15.15
     hooks:
       - id: ruff-format
-        exclude: ^libs/data-science-scaffold/template/|\.sh$
+        exclude: ^(\.agents/skills/|libs/data-science-scaffold/template/)|\.sh$
       - id: ruff
         args: [--fix]
-        exclude: ^libs/data-science-scaffold/template/|\.sh$
+        exclude: ^(\.agents/skills/|libs/data-science-scaffold/template/)|\.sh$
   - repo: local
     hooks:
       - id: security
@@ -42,3 +42,8 @@ repos:
         entry: scripts/gate-changed.sh complexity
         language: system
         pass_filenames: true
+      - id: doc-drift
+        name: doc-framework invariants (ekit drift)
+        entry: ekit drift . --min-severity error --summary
+        language: system
+        pass_filenames: false

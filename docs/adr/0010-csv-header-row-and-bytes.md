@@ -25,7 +25,7 @@ s3.read_csv(
 )
 ```
 
-(`research_repos/aws-sdk-pandas/awswrangler/athena/_read.py:225-238`) — no
+(upstream `awswrangler/athena/_read.py:225-238`) — no
 `names=` and no `header=None`. `query_metadata.dtype` is keyed by column
 **names** (built from `GetQueryResults` metadata at
 `awswrangler/athena/_utils.py:_get_query_metadata`). With a headerless file,

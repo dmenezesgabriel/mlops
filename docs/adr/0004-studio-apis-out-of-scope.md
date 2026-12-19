@@ -6,7 +6,7 @@
 ## Context
 
 The Athena 2017-05-18 model ships 70 operations
-(`research_repos/aws-cli/awscli/botocore/data/athena/2017-05-18/service-2.json`)
+(botocore `athena/2017-05-18/service-2.json`)
 including Studio-era operations: `CreateNotebook`, `GetNotebookMetadata`,
 `ListNotebookMetadata`, `ImportNotebook`, `ExportNotebook`,
 `DeleteNotebook`, `UpdateNotebook`, `CreatePresignedNotebookUrl`,
