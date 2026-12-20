@@ -542,12 +542,16 @@ def _scroll_down_then_up(page: Page) -> None:
         "  top: document.documentElement.scrollHeight, behavior: 'instant'"
         "})"
     )
-    # Scroll events dispatch asynchronously — let the down-scroll land so
-    # site.js records the lower position before the upward jump registers
-    # as "scrolling up".
+    # Scroll events dispatch on the next animation frame — wait for two rAF
+    # ticks after the synchronous scrollY jump so site.js records the lower
+    # position before the upward jump registers as "scrolling up".
     page.wait_for_function(
         "() => window.scrollY + window.innerHeight"
         "    >= document.documentElement.scrollHeight"
+    )
+    page.evaluate(
+        "() => new Promise(resolve =>"
+        "  requestAnimationFrame(() => requestAnimationFrame(resolve)))"
     )
     page.evaluate("() => window.scrollBy({ top: -400, behavior: 'instant' })")
 
