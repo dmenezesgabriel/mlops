@@ -1,3 +1,6 @@
+# Pin runners to explicit LTS (`ubuntu-24.04`), never floating `ubuntu-latest`:
+# prevents silent runner OS rollouts (e.g. Ubuntu 26.04 breaking Playwright 1.60.0,
+# microsoft/playwright#40117) from turning unchanged code red.
 name: CI
 
 on:

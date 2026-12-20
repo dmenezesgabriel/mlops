@@ -1,3 +1,5 @@
+# Pin runners to explicit LTS (`ubuntu-24.04`), never floating `ubuntu-latest`,
+# so OS upgrades are intentional PRs rather than silent upstream drift.
 name: Deploy Pages
 
 on:

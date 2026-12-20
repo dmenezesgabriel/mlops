@@ -21,6 +21,7 @@ This monorepo combines reusable MLOps libraries (`libs/`), local AWS/analytics e
 | Package & layer import boundaries | [`architecture/boundaries.md`](architecture/boundaries.md) & `[tool.importlinter]` in `pyproject.toml` |
 | Durable docs never cite ephemeral working docs (`prd.md`, `backlog.md`, `gaps.md`, `audits/`) or `research_repos/` | [`docs/README.md`](README.md) & `ekit drift` |
 | Heavy commands (`make test`, `make coverage`, `make test-e2e`, Docker tests) run bounded through `devjob` and stop idle compose stacks afterward | `AGENTS.md` |
+| CI runners pin explicit LTS (`ubuntu-24.04`), actions pin 40-char SHAs, and dependencies install from lockfiles (`--frozen`/`--locked`) so external rollouts never break unchanged commits | `.github/workflows/ci.yml` & `reusable-actions` |
 
 ## 3. Context and scope
 
