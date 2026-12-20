@@ -10,7 +10,7 @@ dependencies = [
 
 [project.optional-dependencies]
 transformers = [
-  "transformers>=4.38.0,<5",
+  "transformers>=5.5.0",
   "torch>=2.0.0",
   "sentencepiece>=0.2.0",
 ]

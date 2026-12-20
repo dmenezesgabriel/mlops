@@ -3,14 +3,14 @@ name = "mlops-monorepo"
 version = "0.1.0"
 description = "Local-first MLOps monorepo with real-world projects and generic static publishing."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11.5"
 dependencies = [
     "ipykernel>=7.2.0",
 ]
 
 [dependency-groups]
 dev = [
-  "awswrangler==3.17.1",
+  "awswrangler==3.19.0",
   "bandit==1.9.4",
   "deptry==0.25.1",
   "import-linter==2.11",
@@ -20,14 +20,14 @@ dev = [
   "nbformat==5.10.4",
   "pyright==1.1.391",
   "pandas-stubs==3.0.3.260530",
-  "pre-commit==4.6.0",
+  "pre-commit==4.7.0",
   "pytest==9.0.3",
   "pytest-bdd==8.1.0",
   "pytest-cov==7.1.0",
   "pytest-playwright==0.8.0",
   "radon==6.0.1",
   "ruff==0.15.15",
-  "semgrep==1.165.0",
+  "semgrep==1.190.0",
   "types-pygments==2.20.0.20260518",
   "types-PyYAML==6.0.12.20260518",
   "types-requests==2.33.0.20260518",
@@ -321,6 +321,11 @@ name = "ML specialization uses only the shared library"
 type = "forbidden"
 source_modules = ["ml_specialization"]
 forbidden_modules = ["data_science_scaffold", "nyc_taxi_demand_forecasting", "electricity_price_streaming", "california_house_pricing", "telco_customer_churn", "wine_quality_classification", "ssg", "ssg_i18n", "ssg_i18n_machine_translation", "ssg_notebook_render", "ssg_syntax_highlighting", "ssg_latex", "ssg_mermaid", "videos", "diagrams_generation", "videos_linter", "sagemaker_local", "athena_local", "glue_overlay"]
+
+[tool.uv]
+# sagemaker 2.257.2 caps packaging<25, which holds pre-commit's virtualenv at 21.14.5
+# (25 OSV CVEs fixed in virtualenv>=21.14.10 requiring packaging>=26.3).
+override-dependencies = ["packaging>=26.3"]
 
 [tool.uv.sources]
 ssg-i18n = { workspace = true }
