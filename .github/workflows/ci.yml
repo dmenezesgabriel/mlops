@@ -266,3 +266,14 @@ jobs:
 
       - name: Run site smoke test
         run: make test-e2e
+
+  doc-framework:
+    permissions:
+      contents: read
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/doc-framework.yml@2e70a290b5097f765ef439f85342bca96688b9f0 # v0.1.1
+
+  conventional-commits:
+    if: ${{ github.event_name == 'pull_request' }}
+    permissions:
+      contents: read
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@2e70a290b5097f765ef439f85342bca96688b9f0 # v0.1.1
