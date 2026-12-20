@@ -10,7 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-  "awswrangler==3.19.0",
+  "awswrangler==3.17.1",
   "bandit==1.9.4",
   "deptry==0.25.1",
   "import-linter==2.11",
