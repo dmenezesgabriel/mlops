@@ -21,8 +21,9 @@ jobs:
       site: ${{ steps.detect.outputs.site }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Classify changed paths
@@ -47,15 +48,17 @@ jobs:
     if: needs.detect-site-inputs.outputs.site == 'true'
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
 
@@ -79,7 +82,7 @@ jobs:
       # and `npm ci` only warns on EBADENGINE, so an older runner-default
       # node would fail inside the render subprocess rather than at setup.
       - name: Set up Node.js
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
 
@@ -89,14 +92,14 @@ jobs:
       # output. The sha key rolls a fresh entry per run while restore-keys
       # picks the most recent prior one.
       - name: Restore generated i18n content
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: site/.ssg
           key: ssg-generated-${{ github.sha }}
           restore-keys: ssg-generated-
 
       - name: Restore vendored Node dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             libs/ssg-mermaid/src/ssg_mermaid/node_modules
@@ -104,22 +107,23 @@ jobs:
           key: ssg-node-${{ hashFiles('libs/ssg-mermaid/src/ssg_mermaid/package-lock.json', 'libs/ssg-latex/src/ssg_latex/package-lock.json') }}
 
       - name: Restore Hugging Face models
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/huggingface
           key: hf-models-${{ hashFiles('uv.lock') }}
           restore-keys: hf-models-
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
       - name: Build diagrams image
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: libs/diagrams
           file: libs/diagrams/Dockerfile
           tags: mlops-diagrams-prod
           build-args: GIT_REVISION=${{ github.sha }}
+          push: false
           load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -134,10 +138,10 @@ jobs:
         run: touch site/build/.nojekyll
 
       - name: Configure Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/build
 

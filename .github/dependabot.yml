@@ -11,6 +11,8 @@ updates:
       - /termux
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
   - package-ecosystem: docker-compose
     directories:
@@ -18,4 +20,6 @@ updates:
       - /projects/*
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
