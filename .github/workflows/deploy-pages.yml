@@ -5,10 +5,7 @@ on:
     branches: [master]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
   group: github-pages
@@ -18,6 +15,8 @@ jobs:
   detect-site-inputs:
     name: Detect Site-Affecting Changes
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     outputs:
       site: ${{ steps.detect.outputs.site }}
     steps:
@@ -38,6 +37,10 @@ jobs:
     name: Build Pages Artifact
     runs-on: ubuntu-latest
     needs: detect-site-inputs
+    permissions:
+      contents: read
+      pages: write # configure GitHub Pages and upload the Pages artifact
+      id-token: write # OIDC token for GitHub Pages artifact attestation
     # Publishing stays conservative: site=false only when every changed
     # path is proven site-inert, so an unrelated push never redeploys and
     # a questionable one always does.
@@ -140,12 +143,10 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    runs-on: ubuntu-latest
     needs: build
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy Pages artifact
-        id: deployment
-        uses: actions/deploy-pages@v5
+    permissions:
+      pages: write # publish the uploaded Pages artifact
+      id-token: write # OIDC token required by actions/deploy-pages
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@80f27b8b228689d227b8ae09b93fe5fcbbc2845a # main
+    with:
+      environment: github-pages
