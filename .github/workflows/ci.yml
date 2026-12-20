@@ -1,3 +1,6 @@
+# Pin runners to explicit LTS (`ubuntu-24.04`), never floating `ubuntu-latest`:
+# prevents silent runner OS rollouts (e.g. Ubuntu 26.04 breaking Playwright 1.60.0,
+# microsoft/playwright#40117) from turning unchanged code red.
 name: CI
 
 on:
@@ -16,7 +19,7 @@ concurrency:
 jobs:
   detect-site-inputs:
     name: Detect Site-Affecting Changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       site: ${{ steps.detect.outputs.site }}
     steps:
@@ -36,7 +39,7 @@ jobs:
 
   quality:
     name: Quality Gates
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,7 +108,7 @@ jobs:
 
   security:
     name: Security Scan
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -130,7 +133,7 @@ jobs:
 
   build-site:
     name: Build Site
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: detect-site-inputs
     # The site build is the expensive path (diagrams image, MarianMT
     # translation, browser smoke downstream); when detect-site-inputs
@@ -234,7 +237,7 @@ jobs:
 
   site-smoke:
     name: Site Browser Smoke Test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build-site
     steps:
       - name: Check out repository
