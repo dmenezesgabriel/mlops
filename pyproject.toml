@@ -325,7 +325,8 @@ forbidden_modules = ["data_science_scaffold", "nyc_taxi_demand_forecasting", "el
 [tool.uv]
 # sagemaker 2.257.2 caps packaging<25, which holds pre-commit's virtualenv at 21.14.5
 # (25 OSV CVEs fixed in virtualenv>=21.14.10 requiring packaging>=26.3).
-override-dependencies = ["packaging>=26.3"]
+# semgrep 1.190.0 hard-pins mcp==1.29.0 (5 OSV CVEs fixed in mcp>=1.30.0, same 1.x series).
+override-dependencies = ["packaging>=26.3", "mcp>=1.30.0,<2"]
 
 [tool.uv.sources]
 ssg-i18n = { workspace = true }
