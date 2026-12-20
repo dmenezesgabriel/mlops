@@ -151,6 +151,6 @@ jobs:
     permissions:
       pages: write # publish the uploaded Pages artifact
       id-token: write # OIDC token required by actions/deploy-pages
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@2e70a290b5097f765ef439f85342bca96688b9f0 # v0.1.1
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
     with:
       environment: github-pages
