@@ -191,7 +191,7 @@ def _deepest_defect_depth(contour: np.ndarray) -> float:
     if hull is None or len(hull) <= 3:
         return 0.0
     defects = cv2.convexityDefects(contour, hull)
-    if defects is None:
+    if defects is None or defects.size == 0:
         return 0.0
     # cv2 reports defect depth in 8.24 fixed-point units; 4.x returns
     # (N, 1, 4) rows while 5.x flattens to (N, 4) — reshape normalizes both.

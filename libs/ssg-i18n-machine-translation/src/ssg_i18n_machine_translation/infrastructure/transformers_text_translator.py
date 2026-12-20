@@ -141,9 +141,16 @@ class TransformersTextTranslator(TextTranslator):
                 "Missing transformers.pipeline: expected transformers extra installed"
             )
 
-        self._translation_pipeline = transformers_module.pipeline(
-            "translation", model=self._model_name
-        )
+        try:
+            self._translation_pipeline = transformers_module.pipeline(
+                "translation", model=self._model_name
+            )
+        except KeyError:
+            # transformers v5 removed the "translation" pipeline task; fall
+            # back to AutoTokenizer + AutoModelForSeq2SeqLM for MarianMT/NLLB.
+            self._translation_pipeline = _seq2seq_translation_pipeline(
+                transformers_module, self._model_name
+            )
         return self._translation_pipeline
 
     def _translation_text(
@@ -174,3 +181,29 @@ class TransformersTextTranslator(TextTranslator):
 
         unique_word_ratio = len(set(normalized_words)) / len(normalized_words)
         return unique_word_ratio < 0.35
+
+
+def _seq2seq_translation_pipeline(
+    transformers_module: Any, model_name: str
+) -> Callable[..., object]:
+    tokenizer = transformers_module.AutoTokenizer.from_pretrained(model_name)
+    model = transformers_module.AutoModelForSeq2SeqLM.from_pretrained(
+        model_name
+    )
+
+    def _run(source_text: str, **kwargs: object) -> list[dict[str, str]]:
+        gen_kwargs = dict(kwargs)
+        src_lang = gen_kwargs.pop("src_lang", None)
+        tgt_lang = gen_kwargs.pop("tgt_lang", None)
+        if isinstance(src_lang, str):
+            tokenizer.src_lang = src_lang
+        encoded = tokenizer(source_text, return_tensors="pt", truncation=True)
+        if isinstance(tgt_lang, str):
+            gen_kwargs["forced_bos_token_id"] = (
+                tokenizer.convert_tokens_to_ids(tgt_lang)
+            )
+        generated = model.generate(**encoded, **gen_kwargs)
+        decoded = tokenizer.batch_decode(generated, skip_special_tokens=True)
+        return [{"translation_text": str(decoded[0])}]
+
+    return _run

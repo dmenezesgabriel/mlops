@@ -1,0 +1,8 @@
+# Time-boxed ignore for upstream-blocked dev-only transitive dependency of semgrep 1.190.0
+# (latest PyPI release hard-pins `wcmatch~=8.3`).
+# Never shipped at runtime; re-evaluate on next semgrep release before ignoreUntil expires.
+
+[[IgnoredVulns]]
+id = "GHSA-53pm-wgxf-c6qf"
+ignoreUntil = 2027-01-20
+reason = "Dev-only transitive dep of semgrep 1.190.0 (upstream hard-pins wcmatch~=8.3)."

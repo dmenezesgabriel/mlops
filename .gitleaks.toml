@@ -1,0 +1,15 @@
+title = "mlops gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic deterministic hex/UUID idempotency and marker tokens in unit tests (zero real credentials)"
+condition = "AND"
+paths = [
+  '''^libs/(athena-local|ssg-i18n)/tests/unit/''',
+]
+regexes = [
+  '''0123456789abcdef(0123456789abcdef)?''',
+  '''9f4b6c1a-2d3e-4f5a-8b7c-0d1e2f3a4b5c''',
+]
