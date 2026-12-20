@@ -356,3 +356,79 @@ def test_translate_floors_max_new_tokens_for_empty_source() -> None:
 
     # Assert
     assert pipeline_mock.calls[0][1]["max_new_tokens"] == 16
+
+
+class FakeSeq2SeqTokenizer:
+    def __init__(self) -> None:
+        self.src_lang: str | None = None
+
+    def __call__(
+        self,
+        text: str,
+        *,
+        return_tensors: str,
+        truncation: bool,
+    ) -> dict[str, object]:
+        return {
+            "input_ids": [text],
+            "return_tensors": return_tensors,
+            "truncation": truncation,
+        }
+
+    def convert_tokens_to_ids(self, token: str) -> int:
+        return len(token)
+
+    def batch_decode(
+        self, generated: list[str], *, skip_special_tokens: bool
+    ) -> list[str]:
+        assert skip_special_tokens is True
+        return generated
+
+
+class FakeSeq2SeqModel:
+    def __init__(self) -> None:
+        self.calls: list[dict[str, object]] = []
+
+    def generate(self, **kwargs: object) -> list[str]:
+        self.calls.append(kwargs)
+        return [f"seq2seq:{kwargs['input_ids']}"]
+
+
+class FakeTransformersV5Module:
+    def __init__(self) -> None:
+        self.tokenizer = FakeSeq2SeqTokenizer()
+        self.model = FakeSeq2SeqModel()
+
+        class _AutoTokenizer:
+            @staticmethod
+            def from_pretrained(_model_name: str) -> FakeSeq2SeqTokenizer:
+                return self.tokenizer
+
+        class _AutoModel:
+            @staticmethod
+            def from_pretrained(_model_name: str) -> FakeSeq2SeqModel:
+                return self.model
+
+        self.AutoTokenizer = _AutoTokenizer
+        self.AutoModelForSeq2SeqLM = _AutoModel
+
+    def pipeline(self, task: str, model: str) -> object:
+        raise KeyError(f"Unknown task {task!r} for {model!r}")
+
+
+def test_translate_falls_back_to_seq2seq_on_transformers_v5(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_module = FakeTransformersV5Module()
+    monkeypatch.setattr(
+        transformers_text_translator,
+        "import_module",
+        lambda _name: fake_module,
+    )
+    translator = TransformersTextTranslator("facebook/nllb-200-distilled-600M")
+
+    translated = translator.translate("Hello world", Locale("pt-BR"))
+
+    assert translated == "seq2seq:['Hello world']"
+    assert fake_module.tokenizer.src_lang == "eng_Latn"
+    assert fake_module.model.calls[0]["forced_bos_token_id"] == len("por_Latn")

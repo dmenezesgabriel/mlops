@@ -16,11 +16,14 @@ def _resolve_best_alpha(tracking_uri: str, experiment_name: str) -> float:
     if experiment is None:
         return 1.0
 
-    runs = mlflow.search_runs(
-        experiment_ids=[cast(str, experiment.experiment_id)],  # pyright: ignore[reportUnknownMemberType]
-        filter_string="tags.mlflow.runName = 'hyperparameter_tuning'",
-        order_by=["start_time DESC"],
-        max_results=1,
+    runs = cast(
+        object,
+        mlflow.search_runs(
+            experiment_ids=[experiment.experiment_id],
+            filter_string="tags.mlflow.runName = 'hyperparameter_tuning'",
+            order_by=["start_time DESC"],
+            max_results=1,
+        ),
     )
     if (
         not isinstance(runs, pd.DataFrame)

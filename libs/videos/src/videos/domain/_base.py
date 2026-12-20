@@ -33,7 +33,7 @@ class PydanticModel:
     @classmethod
     def _get_adapter(cls) -> TypeAdapter[Any]:
         if cls._adapter is None:
-            cls._adapter = TypeAdapter(cls)
+            cls._adapter = TypeAdapter(cast(Any, cls))
         return cls._adapter
 
     @classmethod
