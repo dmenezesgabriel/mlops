@@ -326,7 +326,11 @@ forbidden_modules = ["data_science_scaffold", "nyc_taxi_demand_forecasting", "el
 # sagemaker 2.257.2 caps packaging<25, which holds pre-commit's virtualenv at 21.14.5
 # (25 OSV CVEs fixed in virtualenv>=21.14.10 requiring packaging>=26.3).
 # semgrep 1.190.0 hard-pins mcp==1.29.0 (5 OSV CVEs fixed in mcp>=1.30.0, same 1.x series).
-override-dependencies = ["packaging>=26.3", "mcp>=1.30.0,<2"]
+# semgrep 1.190.0 hard-pins wcmatch~=8.3 (GHSA-5fhc-4v76-7q52 fixed in 13.0.0); its only use is
+# `glob.globmatch(..., flags=GLOBSTAR | DOTGLOB)` in target_manager.py, same results on 13.x.
+# awscli 1.46.x caps docutils<=0.19 (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735 fixed in 0.23.1);
+# `aws help` and athena-local's suites run on 0.23.x.
+override-dependencies = ["packaging>=26.3", "mcp>=1.30.0,<2", "wcmatch>=13.0,<14", "docutils>=0.23.1,<0.24"]
 
 [tool.uv.sources]
 ssg-i18n = { workspace = true }

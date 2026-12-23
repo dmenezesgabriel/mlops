@@ -1,8 +1,17 @@
-# Time-boxed ignore for upstream-blocked dev-only transitive dependency of semgrep 1.190.0
-# (latest PyPI release hard-pins `wcmatch~=8.3`).
-# Never shipped at runtime; re-evaluate on next semgrep release before ignoreUntil expires.
+# Time-boxed ignore for an advisory with no patched release. Re-evaluate when Pillow publishes one,
+# and in any case before `ignoreUntil` expires; delete the entry once the lock moves past it.
+#
+# Pillow 13.0.0 is locked for libs/ssg-social, libs/videos, libs/videos-linter and, through them, manim,
+# matplotlib and moderngl-window. GHSA-rr9w-vmjp-9cg9 (CWE-190) is a SIGFPE in `ImageMath`'s integer
+# divide and modulo when an `INT32_MIN` pixel of a mode-`I` image meets a `-1` operand. Every release
+# through 13.0.0 is affected and PyPI's latest is 13.0.0 (checked 2026-12-23). Unreachable here:
+# - no file in this tree names `ImageMath`, and neither do the locked manim 0.22.1, matplotlib 3.11.2
+#   or moderngl-window 3.1.1 wheels (grep), so the vulnerable operator is never called;
+# - the images Pillow touches are `Image.new("RGB", ...)` (ssg-social's cards), `Image.fromarray` over
+#   manim's uint8 frame buffer, and `Image.open(...).convert("L")` (videos' density linter), never mode `I`;
+# - the only files opened are frames this repository renders itself, not input from outside it.
 
 [[IgnoredVulns]]
-id = "GHSA-53pm-wgxf-c6qf"
+id = "GHSA-rr9w-vmjp-9cg9"
 ignoreUntil = 2027-01-20
-reason = "Dev-only transitive dep of semgrep 1.190.0 (upstream hard-pins wcmatch~=8.3)."
+reason = "Pillow 13.0.0 (no patched release exists) only draws cards and reads self-rendered frames; the advisory needs ImageMath divide/modulo on a mode-I image, and nothing in the tree or its image dependencies calls ImageMath."
