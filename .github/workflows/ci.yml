@@ -51,13 +51,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Set up uv and install dependencies
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --all-packages --dev --frozen --extra transformers --extra evaluation
+          enable-cache: "true"
+          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Lint
         run: make lint
@@ -120,13 +118,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Set up uv and install dependencies
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --all-packages --dev --frozen --extra transformers --extra evaluation
+          enable-cache: "true"
+          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Run Semgrep
         run: make security
@@ -150,13 +146,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Set up uv and install dependencies
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --all-packages --dev --frozen --extra transformers --extra evaluation
+          enable-cache: "true"
+          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       # ssg-mermaid's build-time renderer runs node against vendored
       # jsdom@30/svgdom — package-lock engines floor is node >=22.22.2,
@@ -250,13 +244,11 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Set up uv
-        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - name: Set up uv and install dependencies
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: true
-
-      - name: Install dependencies
-        run: uv sync --all-packages --dev --frozen --extra transformers --extra evaluation
+          enable-cache: "true"
+          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Download built site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -273,10 +265,10 @@ jobs:
   spec-framework:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
 
   conventional-commits:
     if: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@e7848639730b48aae6d1cd2eb0b642aa8a2eee95 # v0.1.2
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
