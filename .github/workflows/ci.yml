@@ -13,13 +13,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # PR runs share a group per PR so superseded commits cancel; non-PR runs
+  # (master pushes, workflow_dispatch) get a group per commit so a third push
+  # cannot displace a pending one.
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   detect-site-inputs:
     name: Detect Site-Affecting Changes
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       site: ${{ steps.detect.outputs.site }}
     steps:
@@ -40,6 +44,7 @@ jobs:
   quality:
     name: Quality Gates
     runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,14 +52,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
         uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: "true"
+          # Off: the whole setup step took 96-108 s with the 3.2 GB cache
+          # (restore plus 66 packages still downloaded) vs 49 s without it.
+          enable-cache: "false"
           sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Lint
@@ -107,6 +114,7 @@ jobs:
   security:
     name: Security Scan
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,14 +122,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
         uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: "true"
+          # Off: the whole setup step took 96-108 s with the 3.2 GB cache
+          # (restore plus 66 packages still downloaded) vs 49 s without it.
+          enable-cache: "false"
           sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Run Semgrep
@@ -130,6 +140,7 @@ jobs:
   build-site:
     name: Build Site
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     needs: detect-site-inputs
     # The site build is the expensive path (diagrams image, MarianMT
     # translation, browser smoke downstream); when detect-site-inputs
@@ -142,14 +153,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
         uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: "true"
+          # Off: the whole setup step took 96-108 s with the 3.2 GB cache
+          # (restore plus 66 packages still downloaded) vs 49 s without it.
+          enable-cache: "false"
           sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       # ssg-mermaid's build-time renderer runs node against vendored
@@ -161,32 +174,54 @@ jobs:
         with:
           node-version: 24
 
-      # Correctness lives in each generated file's .translate-fingerprint
-      # sidecar (catalog + source sha256 + translator code), not in this
-      # key — a stale restore can only re-translate, never serve old
-      # output. The sha key rolls a fresh entry per run while restore-keys
-      # picks the most recent prior one.
+      # Each generated file's .translate-fingerprint sidecar covers the
+      # translation catalog, its source document's sha256, and the translator
+      # code; this key hashes those same inputs so unchanged content hits the
+      # primary key (no new save each run) and changed content rolls it.
+      # Generated site/.ssg output is not an input and stays out of the hash.
       - name: Restore generated i18n content
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: site/.ssg
-          key: ssg-generated-${{ github.sha }}
+          key: >-
+            ssg-generated-${{
+            hashFiles(
+            'site/site.yaml',
+            'site/i18n/*.yaml',
+            'projects/nyc_taxi_demand_forecasting/docs/**',
+            'projects/nyc_taxi_demand_forecasting/notebooks/**',
+            'projects/telco_customer_churn/docs/**',
+            'projects/telco_customer_churn/notebooks/**',
+            'projects/california_house_pricing/docs/**',
+            'projects/california_house_pricing/notebooks/**',
+            'projects/electricity_price_streaming/docs/**',
+            'projects/electricity_price_streaming/notebooks/**',
+            'projects/wine_quality_classification/docs/**',
+            'projects/wine_quality_classification/notebooks/**',
+            'libs/ssg-i18n/src/ssg_i18n/**/*.py',
+            'libs/ssg-i18n-machine-translation/src/ssg_i18n_machine_translation/**/*.py'
+            ) }}
           restore-keys: ssg-generated-
 
       - name: Restore vendored Node dependencies
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             libs/ssg-mermaid/src/ssg_mermaid/node_modules
             libs/ssg-latex/src/ssg_latex/node_modules
           key: ssg-node-${{ hashFiles('libs/ssg-mermaid/src/ssg_mermaid/package-lock.json', 'libs/ssg-latex/src/ssg_latex/package-lock.json') }}
 
+      # The cached model is the default model_name in
+      # libs/ssg-i18n-machine-translation/src/ssg_i18n_machine_translation/infrastructure/transformers_text_translator.py
+      # ("Helsinki-NLP/opus-mt-tc-big-en-pt"), instantiated zero-arg by its
+      # plugin and evaluator; uv.lock does not determine model content.
+      # Bump -v1 if the model or its revision changes.
       - name: Restore Hugging Face models
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/huggingface
-          key: hf-models-${{ hashFiles('uv.lock') }}
-          restore-keys: hf-models-
+          key: hf-models-Helsinki-NLP/opus-mt-tc-big-en-pt-v1
+          restore-keys: hf-models-Helsinki-NLP/opus-mt-tc-big-en-pt-
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
@@ -232,6 +267,7 @@ jobs:
   site-smoke:
     name: Site Browser Smoke Test
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     needs: build-site
     steps:
       - name: Check out repository
@@ -240,14 +276,16 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
         uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
         with:
-          enable-cache: "true"
+          # Off: the whole setup step took 96-108 s with the 3.2 GB cache
+          # (restore plus 66 packages still downloaded) vs 49 s without it.
+          enable-cache: "false"
           sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
 
       - name: Download built site
@@ -257,6 +295,7 @@ jobs:
           path: site/build
 
       - name: Install Playwright Chromium
+        timeout-minutes: 10
         run: uv run playwright install --with-deps chromium
 
       - name: Run site smoke test
