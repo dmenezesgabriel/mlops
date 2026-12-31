@@ -23,3 +23,33 @@ updates:
     cooldown:
       default-days: 7
     open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directories:
+      - /libs/ssg-mermaid/src/ssg_mermaid
+      - /libs/ssg-latex/src/ssg_latex
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    groups:
+      github-actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
