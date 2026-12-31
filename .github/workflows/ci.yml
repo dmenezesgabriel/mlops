@@ -62,7 +62,7 @@ jobs:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
           enable-cache: "false"
-          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
+          sync-args: --all-packages --dev --frozen --extra evaluation
 
       - name: Lint
         run: make lint
@@ -132,7 +132,7 @@ jobs:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
           enable-cache: "false"
-          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
+          sync-args: --all-packages --dev --frozen --extra evaluation
 
       - name: Run Semgrep
         run: make security
@@ -269,6 +269,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: build-site
+    env:
+      # `uv run` would otherwise re-sync the full workspace during the
+      # Playwright install and `make test-e2e`; keep the minimal e2e env.
+      UV_NO_SYNC: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -286,7 +290,7 @@ jobs:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
           enable-cache: "false"
-          sync-args: --all-packages --dev --frozen --extra transformers --extra evaluation
+          sync-args: --only-group e2e --no-install-project --frozen
 
       - name: Download built site
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

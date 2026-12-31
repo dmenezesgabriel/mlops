@@ -21,10 +21,9 @@ dev = [
   "pyright==1.1.391",
   "pandas-stubs==3.0.3.260530",
   "pre-commit==4.7.0",
-  "pytest==9.0.3",
+  { include-group = "e2e" },
   "pytest-bdd==8.1.0",
   "pytest-cov==7.1.0",
-  "pytest-playwright==0.8.0",
   "radon==6.0.1",
   "ruff==0.15.15",
   "semgrep==1.190.0",
@@ -32,9 +31,16 @@ dev = [
   "types-PyYAML==6.0.12.20260518",
   "types-requests==2.33.0.20260518",
   "ssg-i18n",
-  "ssg-i18n-machine-translation[evaluation,transformers]",
+  "ssg-i18n-machine-translation[evaluation]",
   "vulture==2.16",
   "xenon==0.9.3",
+]
+
+e2e = [
+  "pillow==13.0.0",
+  "pytest==9.0.3",
+  "pytest-playwright==0.8.0",
+  "pyyaml==6.0.3",
 ]
 
 [tool.uv.workspace]

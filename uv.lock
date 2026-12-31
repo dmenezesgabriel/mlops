@@ -4386,22 +4386,30 @@ dev = [
     { name = "nbclient" },
     { name = "nbformat" },
     { name = "pandas-stubs" },
+    { name = "pillow" },
     { name = "pre-commit" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "pytest-bdd" },
     { name = "pytest-cov" },
     { name = "pytest-playwright" },
+    { name = "pyyaml" },
     { name = "radon" },
     { name = "ruff" },
     { name = "semgrep" },
     { name = "ssg-i18n" },
-    { name = "ssg-i18n-machine-translation", extra = ["evaluation", "transformers"] },
+    { name = "ssg-i18n-machine-translation", extra = ["evaluation"] },
     { name = "types-pygments" },
     { name = "types-pyyaml" },
     { name = "types-requests" },
     { name = "vulture" },
     { name = "xenon" },
+]
+e2e = [
+    { name = "pillow" },
+    { name = "pytest" },
+    { name = "pytest-playwright" },
+    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -4418,22 +4426,30 @@ dev = [
     { name = "nbclient", specifier = "==0.11.0" },
     { name = "nbformat", specifier = "==5.10.4" },
     { name = "pandas-stubs", specifier = "==3.0.3.260530" },
+    { name = "pillow", specifier = "==13.0.0" },
     { name = "pre-commit", specifier = "==4.7.0" },
     { name = "pyright", specifier = "==1.1.391" },
     { name = "pytest", specifier = "==9.0.3" },
     { name = "pytest-bdd", specifier = "==8.1.0" },
     { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "pytest-playwright", specifier = "==0.8.0" },
+    { name = "pyyaml", specifier = "==6.0.3" },
     { name = "radon", specifier = "==6.0.1" },
     { name = "ruff", specifier = "==0.15.15" },
     { name = "semgrep", specifier = "==1.190.0" },
     { name = "ssg-i18n", editable = "libs/ssg-i18n" },
-    { name = "ssg-i18n-machine-translation", extras = ["evaluation", "transformers"], editable = "libs/ssg-i18n-machine-translation" },
+    { name = "ssg-i18n-machine-translation", extras = ["evaluation"], editable = "libs/ssg-i18n-machine-translation" },
     { name = "types-pygments", specifier = "==2.20.0.20260518" },
     { name = "types-pyyaml", specifier = "==6.0.12.20260518" },
     { name = "types-requests", specifier = "==2.33.0.20260518" },
     { name = "vulture", specifier = "==2.16" },
     { name = "xenon", specifier = "==0.9.3" },
+]
+e2e = [
+    { name = "pillow", specifier = "==13.0.0" },
+    { name = "pytest", specifier = "==9.0.3" },
+    { name = "pytest-playwright", specifier = "==0.8.0" },
+    { name = "pyyaml", specifier = "==6.0.3" },
 ]
 
 [[package]]

@@ -18,13 +18,13 @@ SITE_CONFIG ?= site/site.yaml
 SITE_OUTPUT ?= site/build
 
 install:
-	uv sync --all-packages --dev --extra notebooks
+	uv sync --all-packages --dev --extra notebooks --extra transformers
 	uv run pre-commit install
 
 scaffold:
 	uv run python -m data_science_scaffold.scaffold $(PROJECT)
 	uv run python -m data_science_scaffold.register $(PROJECT)
-	uv sync --all-packages --dev --extra notebooks
+	uv sync --all-packages --dev --extra notebooks --extra transformers
 	$(MAKE) -C projects/$(PROJECT) format
 	cd projects/$(PROJECT) && uv run ruff check --fix .
 
