@@ -1,7 +1,7 @@
 """Shared live-stack machinery for the awswrangler consumer suites.
 
 The read-path and write-path suites both drive real awswrangler
-3.19.0 through the emulator (in-process uvicorn, random port) against the
+3.18.0 through the emulator (in-process uvicorn, random port) against the
 **compose moto container** as the shared data plane: the emulator's artifact
 writer points at moto via its bridge IP (``ATHENA_LOCAL_MOTO_ENDPOINT_URL``),
 Trino writes query results to the same moto internally (``moto:5000``), and

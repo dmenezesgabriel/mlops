@@ -1,6 +1,6 @@
 """awswrangler read-path consumer suite against the live data plane.
 
-Drives real awswrangler 3.19.0 through the emulator (in-process uvicorn,
+Drives real awswrangler 3.18.0 through the emulator (in-process uvicorn,
 random port) and the **compose moto container** as the shared data plane: the
 emulator's artifact writer points at moto via its bridge IP
 (``ATHENA_LOCAL_MOTO_ENDPOINT_URL``), Trino writes query results to the same
