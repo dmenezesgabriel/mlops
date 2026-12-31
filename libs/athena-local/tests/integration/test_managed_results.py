@@ -169,7 +169,7 @@ def test_awswrangler_get_work_group_reads_managed_workgroup(
     )["WorkGroup"]
 
     # The exact keys wrangler's per-query ``_get_workgroup_config`` unwraps
-    # (awswrangler==3.17.1, ``athena/_utils.py:165-186``).
+    # (awswrangler==3.19.0, ``athena/_utils.py:207-254``).
     configuration = work_group["Configuration"]
     assert configuration["ManagedQueryResultsConfiguration"]["Enabled"] is True
     assert "ResultConfiguration" not in configuration

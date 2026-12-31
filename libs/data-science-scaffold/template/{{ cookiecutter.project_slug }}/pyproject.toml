@@ -13,7 +13,7 @@ dependencies = [
   "mlops-shared",
   "numpy>=2.0.0",
   "pandas==2.3.3",
-  "pyarrow==24.0.0",
+  "pyarrow==26.0.1",
   "requests==2.34.2",
   "uvicorn>=0.28.0",
   "optuna>=3.6.0",

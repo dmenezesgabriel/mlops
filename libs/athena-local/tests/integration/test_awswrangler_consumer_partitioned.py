@@ -1,6 +1,6 @@
 """awswrangler partitioned-read consumer suite.
 
-Drives real awswrangler 3.17.1 against a **partitioned** table through the
+Drives real awswrangler 3.19.0 against a **partitioned** table through the
 emulator (in-process uvicorn) and the compose moto container as the shared
 data plane, exactly like the read/write-path suites.
 
