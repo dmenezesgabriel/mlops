@@ -15,7 +15,7 @@ test:
 	uv run pytest -m "not (playwright or docker)"
 
 test-e2e:
-	uv run pytest -m playwright
+	uv run pytest -m playwright tests/playwright
 
 coverage:
 	uv run pytest -m "not (playwright or docker)" --cov --cov-report=term-missing:skip-covered --cov-fail-under=95
