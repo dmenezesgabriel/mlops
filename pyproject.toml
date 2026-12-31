@@ -328,6 +328,14 @@ type = "forbidden"
 source_modules = ["ml_specialization"]
 forbidden_modules = ["data_science_scaffold", "nyc_taxi_demand_forecasting", "electricity_price_streaming", "california_house_pricing", "telco_customer_churn", "wine_quality_classification", "ssg", "ssg_i18n", "ssg_i18n_machine_translation", "ssg_notebook_render", "ssg_syntax_highlighting", "ssg_latex", "ssg_mermaid", "videos", "diagrams_generation", "videos_linter", "sagemaker_local", "athena_local", "glue_overlay"]
 
+# CI translation jobs run on CPU-only Linux runners, but the PyPI torch wheel
+# pulls NVIDIA CUDA libraries; route Linux torch to the PyTorch CPU index and
+# leave macOS/Windows on the default index.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
 [tool.uv]
 # sagemaker 2.257.2 caps packaging<25, which holds pre-commit's virtualenv at 21.14.5
 # (25 OSV CVEs fixed in virtualenv>=21.14.10 requiring packaging>=26.3).
@@ -341,6 +349,9 @@ override-dependencies = ["packaging>=26.3", "mcp>=1.30.0,<2", "wcmatch>=13.0,<14
 [tool.uv.sources]
 ssg-i18n = { workspace = true }
 ssg-i18n-machine-translation = { workspace = true }
+torch = [
+  { index = "pytorch-cpu", marker = "sys_platform == 'linux'" },
+]
 
 
 
