@@ -57,7 +57,7 @@ jobs:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
-        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
@@ -127,7 +127,7 @@ jobs:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
-        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
@@ -158,7 +158,7 @@ jobs:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
-        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
@@ -281,7 +281,7 @@ jobs:
           python-version: '3.11'
 
       - name: Set up uv and install dependencies
-        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
         with:
           # Off: the whole setup step took 96-108 s with the 3.2 GB cache
           # (restore plus 66 packages still downloaded) vs 49 s without it.
@@ -304,10 +304,10 @@ jobs:
   spec-framework:
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/spec-framework.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
 
   conventional-commits:
     if: ${{ github.event_name == 'pull_request' }}
     permissions:
       contents: read
-    uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@bf6118f25ae70ed93ab9719a26fbd9018d9b6767 # v0.2.0
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0

@@ -1,5 +1,5 @@
 # Time-boxed ignore for an advisory with no patched release. Re-evaluate when Pillow publishes one,
-# and in any case before `ignoreUntil` expires; delete the entry once the lock moves past it.
+# and in any case before `effectiveUntil` expires; delete the entry once the lock moves past it.
 #
 # Pillow 13.0.0 is locked for libs/ssg-social, libs/videos, libs/videos-linter and, through them, manim,
 # matplotlib and moderngl-window. GHSA-rr9w-vmjp-9cg9 (CWE-190) is a SIGFPE in `ImageMath`'s integer
@@ -13,5 +13,5 @@
 
 [[IgnoredVulns]]
 id = "GHSA-rr9w-vmjp-9cg9"
-ignoreUntil = 2027-01-20
+effectiveUntil = 2027-01-20
 reason = "Pillow 13.0.0 (no patched release exists) only draws cards and reads self-rendered frames; the advisory needs ImageMath divide/modulo on a mode-I image, and nothing in the tree or its image dependencies calls ImageMath."
