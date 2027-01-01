@@ -10,7 +10,7 @@ if [ ! -f /opt/jupyterlab/bin/jupyter ]; then
     uv venv /opt/jupyterlab
 fi
 
-uv pip install --python /opt/jupyterlab/bin/python -r /opt/jupyterlab-requirements.txt
+uv pip install --python /opt/jupyterlab/bin/python --require-hashes -r /opt/jupyterlab-requirements.txt
 
 cd "$REPO_PATH"
 uv sync --all-packages --dev --extra notebooks
