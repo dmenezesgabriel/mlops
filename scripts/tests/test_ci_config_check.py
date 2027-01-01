@@ -11,9 +11,13 @@ from ci_config_check import (
     validate_aggregate_needs,
     validate_deploy_job,
     validate_deploy_permissions,
+    validate_lock_coverage,
     validate_slow_matrix,
     validate_test_partition,
+    validate_workflow_lock_coverage,
 )
+from dependency_locks import tracked_dependency_locks
+from site_test_support import commit_files, init_git_repository
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -191,3 +195,119 @@ def test_deploy_job_rejects_missing_deploy_job() -> None:
 
 def test_repository_configuration_is_valid() -> None:
     assert check_repository(REPO_ROOT) == []
+
+
+def _lock_coverage_inputs() -> tuple[list[str], list[str], dict[str, str]]:
+    tracked = [
+        "uv.lock",
+        "requirements/telco.txt",
+        "requirements/unscanned.txt",
+    ]
+    osv = ["uv.lock", "requirements.txt:requirements/telco.txt"]
+    unscanned = {"requirements/unscanned.txt": "G-357: cannot fix"}
+    return tracked, osv, unscanned
+
+
+def test_lock_coverage_accepts_covered_and_unscanned_locks() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    assert validate_lock_coverage(tracked, osv, unscanned) == []
+
+
+def test_lock_coverage_rejects_tracked_lock_missing_from_lists() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    tracked = tracked + ["requirements/new.txt"]
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "missing from osv_lockfiles and UNSCANNED_LOCKS" in error
+        and "requirements/new.txt" in error
+        for error in errors
+    )
+
+
+def test_lock_coverage_rejects_stale_osv_entry() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    osv = osv + ["requirements/deleted.txt"]
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "osv_lockfiles entries have no tracked lock file" in error
+        and "requirements/deleted.txt" in error
+        for error in errors
+    )
+
+
+def test_lock_coverage_rejects_stale_unscanned_entry() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    unscanned = {
+        **unscanned,
+        "requirements/deleted.txt": "G-357: cannot fix",
+    }
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "UNSCANNED_LOCKS entries have no tracked lock file" in error
+        and "requirements/deleted.txt" in error
+        for error in errors
+    )
+
+
+def test_lock_coverage_rejects_lock_in_both_lists() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    unscanned = {**unscanned, "uv.lock": "G-357: cannot fix"}
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "both osv_lockfiles and UNSCANNED_LOCKS" in error
+        and "uv.lock" in error
+        for error in errors
+    )
+
+
+def test_lock_coverage_rejects_duplicate_osv_entry() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    osv = osv + ["requirements.txt:uv.lock"]
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "duplicate locks" in error and "uv.lock" in error for error in errors
+    )
+
+
+def test_lock_coverage_rejects_unscanned_entry_without_reason() -> None:
+    tracked, osv, unscanned = _lock_coverage_inputs()
+    unscanned = {**unscanned, "requirements/unscanned.txt": "  "}
+    errors = validate_lock_coverage(tracked, osv, unscanned)
+    assert any(
+        "UNSCANNED_LOCKS entries have no reason" in error
+        and "requirements/unscanned.txt" in error
+        for error in errors
+    )
+
+
+def test_workflow_lock_coverage_requires_osv_lockfiles_value() -> None:
+    errors = validate_workflow_lock_coverage(
+        {"jobs": {"security": {"with": {}}}},
+        ["uv.lock"],
+        {},
+    )
+    assert any(
+        "security.yml" in error and "osv_lockfiles" in error
+        for error in errors
+    )
+
+
+def test_tracked_dependency_locks_derive_from_git(tmp_path: Path) -> None:
+    repository = tmp_path / "repo"
+    init_git_repository(repository)
+    commit_files(
+        repository,
+        {
+            "uv.lock": "version = 1\n",
+            "app/package-lock.json": "{}\n",
+            "requirements/locked.txt": "pkg==1 \\\n    --hash=sha256:abc\n",
+            "requirements/plain.txt": "pkg==1\n",
+            "licenses/OFL.txt": "license text\n",
+        },
+        "add locks",
+    )
+    assert tracked_dependency_locks(repository) == [
+        "app/package-lock.json",
+        "requirements/locked.txt",
+        "uv.lock",
+    ]
