@@ -70,37 +70,14 @@ jobs:
       - name: Type check
         run: make type-check
 
-      # athena-local's contract suites mark Go and terraform required below;
-      # Go rides the runner image, terraform does not — provision it or
-      # ATHENA_TERRAFORM_REQUIRED turns a skip into a failure.
-      - name: Set up terraform
-        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
-        with:
-          terraform_wrapper: false
+      - name: Check CI workflow invariants
+        run: uv run python scripts/ci_config_check.py
 
-      # athena-local's integration suite skips when the compose stack is down;
-      # a bring-up failure fails this job before the skips can hide it.
-      - name: Start compose stack
-        run: |
-          docker network inspect mlops_net >/dev/null 2>&1 || docker network create mlops_net
-          docker compose up -d --wait --build moto trino athena
+      - name: Test CI scripts
+        run: uv run pytest scripts/tests
 
       - name: Test
-        run: make test
-        env:
-          ATHENA_LOCAL_TRINO_URL: http://localhost:8485
-          ATHENA_LOCAL_MOTO_ENDPOINT_URL: http://127.0.0.1:5000
-          ATHENA_LOCAL_TEST_ENDPOINT: http://localhost:5001
-          ATHENA_GO_REQUIRED: "1"
-          ATHENA_TERRAFORM_REQUIRED: "1"
-
-      - name: Dump compose logs on failure
-        if: failure()
-        run: docker compose logs --tail 200 moto trino athena
-
-      - name: Stop compose stack
-        if: always()
-        run: docker compose down
+        run: make test-fast
 
       - name: Complexity
         run: make complexity
@@ -110,6 +87,90 @@ jobs:
 
       - name: Architecture checks
         run: make architecture
+
+  test-slow:
+    name: Slow Test (${{ matrix.package }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # sagemaker-local uses an in-process moto server (tests/conftest.py)
+          # and excludes its docker-marked image tests in its Makefile.
+          - package: libs/sagemaker-local
+            compose_stack: false
+            terraform: false
+          # athena-local skips compose-dependent integration tests when Trino
+          # or moto are unreachable, and its Go/terraform contract suites skip
+          # unless *_REQUIRED=1.
+          - package: libs/athena-local
+            compose_stack: true
+            terraform: true
+          # athena_emulator's notebook integration tests skip when the emulator
+          # endpoint is unreachable (tests/test_notebooks.py); notebook 08 runs
+          # the terraform CLI (otherwise falling back to a terraform container).
+          - package: projects/athena_emulator
+            compose_stack: true
+            terraform: true
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+
+      - name: Set up uv and install dependencies
+        uses: dmenezesgabriel/reusable-actions/actions/setup-uv@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
+        with:
+          # Off: the whole setup step took 96-108 s with the 3.2 GB cache
+          # (restore plus 66 packages still downloaded) vs 49 s without it.
+          enable-cache: "false"
+          sync-args: --all-packages --dev --frozen --extra evaluation
+
+      - name: Set up terraform
+        if: matrix.terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      # A bring-up failure fails the leg before missing-service skips can hide it.
+      - name: Start compose stack
+        if: matrix.compose_stack
+        run: |
+          docker network inspect mlops_net >/dev/null 2>&1 || docker network create mlops_net
+          docker compose up -d --wait --build moto trino athena
+
+      - name: Test athena-local
+        if: matrix.package == 'libs/athena-local'
+        run: make -C "$PACKAGE" test
+        env:
+          PACKAGE: ${{ matrix.package }}
+          ATHENA_LOCAL_TRINO_URL: http://localhost:8485
+          ATHENA_LOCAL_MOTO_ENDPOINT_URL: http://127.0.0.1:5000
+          ATHENA_LOCAL_TEST_ENDPOINT: http://localhost:5001
+          ATHENA_GO_REQUIRED: "1"
+          ATHENA_TERRAFORM_REQUIRED: "1"
+
+      - name: Test slow package
+        if: matrix.package != 'libs/athena-local'
+        run: make -C "$PACKAGE" test
+        env:
+          PACKAGE: ${{ matrix.package }}
+
+      - name: Dump compose logs on failure
+        if: failure() && matrix.compose_stack
+        run: docker compose logs --tail 200 moto trino athena
+
+      - name: Stop compose stack
+        if: always() && matrix.compose_stack
+        run: docker compose down
 
   security:
     name: Security Scan
@@ -315,3 +376,72 @@ jobs:
     permissions:
       contents: read
     uses: dmenezesgabriel/reusable-actions/.github/workflows/conventional-commits.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
+
+  ci-result:
+    name: CI Result
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    if: ${{ always() }}
+    needs:
+      - detect-site-inputs
+      - quality
+      - test-slow
+      - security
+      - build-site
+      - site-smoke
+      - spec-framework
+      - conventional-commits
+    steps:
+      # No checkout: the decision is inline so this job stays dependency-free.
+      - name: Evaluate job results
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          event = os.environ["EVENT_NAME"]
+          detect = needs.get("detect-site-inputs", {})
+          detect_succeeded = detect.get("result") == "success"
+          site = (detect.get("outputs") or {}).get("site")
+          site_may_skip = detect_succeeded and site != "true"
+
+          failures = []
+          for job, details in sorted(needs.items()):
+              result = details.get("result") if isinstance(details, dict) else None
+              if result == "success":
+                  continue
+              if (
+                  result == "skipped"
+                  and job in ("build-site", "site-smoke")
+                  and site_may_skip
+              ):
+                  continue
+              if (
+                  result == "skipped"
+                  and job == "conventional-commits"
+                  and event != "pull_request"
+              ):
+                  continue
+              failures.append(f"{job}: result={result!r}")
+
+          if not needs:
+              failures.append("needs context is empty")
+
+          if failures:
+              print(
+                  "CI Result failed:\n"
+                  + "\n".join(f"  - {failure}" for failure in failures)
+              )
+              sys.exit(1)
+
+          print(
+              "CI Result passed: every job succeeded or skipped for an "
+              "allowed reason"
+          )
+          PY

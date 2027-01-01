@@ -13,7 +13,7 @@ HOST_GID ?= $(shell id -g)
 # of the gate output measured on 2026-10-10. Sub-makes inherit MAKEFLAGS, and each package loop names
 # the package when it fails, so the failing directory stays visible.
 MAKEFLAGS += --no-print-directory
-.PHONY: install scaffold format lint type-check test test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
+.PHONY: install scaffold format lint type-check test test-fast test-slow print-test-groups test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
 SITE_CONFIG ?= site/site.yaml
 SITE_OUTPUT ?= site/build
 
@@ -29,6 +29,11 @@ scaffold:
 	cd projects/$(PROJECT) && uv run ruff check --fix .
 
 PACKAGES = libs/mlops-shared libs/data-science-scaffold libs/ssg libs/ssg-i18n libs/ssg-i18n-machine-translation libs/ssg-notebook-render libs/ssg-syntax-highlighting libs/ssg-latex libs/ssg-mermaid libs/ssg-social libs/videos libs/diagrams libs/videos-linter libs/sagemaker-local libs/athena-local docker/moto projects/$(PROJECT) projects/ml_specialization projects/telco_customer_churn projects/california_house_pricing projects/electricity_price_streaming projects/wine_quality_classification projects/athena_emulator
+
+# Slow suites run as separate CI matrix legs; FAST_TEST_PACKAGES is derived
+# here so a package cannot fall out of both test groups.
+SLOW_TEST_PACKAGES = libs/sagemaker-local libs/athena-local projects/athena_emulator
+FAST_TEST_PACKAGES = $(filter-out $(SLOW_TEST_PACKAGES),$(PACKAGES))
 
 format:
 	for package in $(PACKAGES); do \
@@ -49,6 +54,19 @@ test:
 	for package in $(PACKAGES); do \
 		$(MAKE) -C $$package test || { echo "$@: failed in $$package" >&2; exit 1; }; \
 	done
+
+test-fast:
+	for package in $(FAST_TEST_PACKAGES); do \
+		$(MAKE) -C $$package test || { echo "$@: failed in $$package" >&2; exit 1; }; \
+	done
+
+test-slow:
+	for package in $(SLOW_TEST_PACKAGES); do \
+		$(MAKE) -C $$package test || { echo "$@: failed in $$package" >&2; exit 1; }; \
+	done
+
+print-test-groups:
+	@printf 'packages=%s\nfast=%s\nslow=%s\n' "$(PACKAGES)" "$(FAST_TEST_PACKAGES)" "$(SLOW_TEST_PACKAGES)"
 
 test-videos-docker: libs/videos/Dockerfile
 	docker build --build-arg GIT_REVISION=$(GIT_REVISION) -f libs/videos/Dockerfile -t mlops-manim-test .
