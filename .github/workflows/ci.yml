@@ -9,8 +9,7 @@ on:
     branches: [master]
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   # PR runs share a group per PR so superseded commits cancel; non-PR runs
@@ -24,6 +23,9 @@ jobs:
     name: Detect Site-Affecting Changes
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: read
+      deployments: read # read the latest successful github-pages deployment
     outputs:
       site: ${{ steps.detect.outputs.site }}
     steps:
@@ -39,12 +41,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
           BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
         run: scripts/detect-site-inputs.sh "$EVENT_NAME" "$BEFORE" "$BASE_REF"
 
   quality:
     name: Quality Gates
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -176,6 +181,8 @@ jobs:
     name: Security Scan
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -202,6 +209,8 @@ jobs:
     name: Build Site
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
     needs: detect-site-inputs
     # The site build is the expensive path (diagrams image, MarianMT
     # translation, browser smoke downstream); when detect-site-inputs
@@ -287,6 +296,8 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
 
+      # No GHA build cache: ARG GIT_REVISION changes every commit, so no RUN
+      # layer is reused while each run stores 80-120 MB.
       - name: Build diagrams image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -296,8 +307,6 @@ jobs:
           build-args: GIT_REVISION=${{ github.sha }}
           push: false
           load: true
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Render diagrams
         run: make diagrams-render
@@ -318,6 +327,10 @@ jobs:
           test -f site/build/latest/pt-BR/index.html
           test -f site/build/latest/nyc-taxi-demand-forecasting/overview.html
 
+      - name: Prepare Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        run: touch site/build/.nojekyll
+
       - name: Upload built site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -325,10 +338,22 @@ jobs:
           path: site/build
           if-no-files-found: error
 
+      # configure-pages is unnecessary: the repository already uses Pages
+      # build_type=workflow and neither upload-pages-artifact nor deploy-pages
+      # reads any configure-pages output.
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/build
+          include-hidden-files: true
+
   site-smoke:
     name: Site Browser Smoke Test
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     needs: build-site
     env:
       # `uv run` would otherwise re-sync the full workspace during the
@@ -445,3 +470,48 @@ jobs:
               "allowed reason"
           )
           PY
+
+  deploy-guard:
+    name: Check Pages Deploy Order
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    needs:
+      - ci-result
+      - build-site
+    permissions:
+      contents: read
+      deployments: read # read the latest successful github-pages deployment
+    # Explicit !cancelled() avoids the implicit success() trap: ancestor
+    # conventional-commits is always skipped on pushes.
+    if: ${{ !cancelled() && needs.ci-result.result == 'success' && needs.build-site.result == 'success' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    outputs:
+      deploy: ${{ steps.guard.outputs.deploy }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check last deployed commit
+        id: guard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+        run: scripts/check-pages-deploy-order.sh "$HEAD_SHA"
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs:
+      - ci-result
+      - build-site
+      - deploy-guard
+    permissions:
+      pages: write # publish the uploaded Pages artifact
+      id-token: write # OIDC token required by actions/deploy-pages
+    # Only deploy the artifact this run built and tested, after CI Result and
+    # the ordering guard succeeded on a non-PR master run.
+    if: ${{ !cancelled() && needs.ci-result.result == 'success' && needs.build-site.result == 'success' && needs.deploy-guard.result == 'success' && needs.deploy-guard.outputs.deploy == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master' }}
+    uses: dmenezesgabriel/reusable-actions/.github/workflows/pages-deploy.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
+    with:
+      environment: github-pages

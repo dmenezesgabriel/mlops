@@ -5,9 +5,12 @@ from typing import Any
 
 from ci_config_check import (
     AGGREGATE_JOB_ID,
+    DEPLOY_JOB_ID,
     SLOW_TEST_JOB_ID,
     check_repository,
     validate_aggregate_needs,
+    validate_deploy_job,
+    validate_deploy_permissions,
     validate_slow_matrix,
     validate_test_partition,
 )
@@ -93,6 +96,97 @@ def test_aggregate_needs_rejects_unknown_job() -> None:
 def test_aggregate_needs_rejects_missing_aggregate_job() -> None:
     errors = validate_aggregate_needs({"jobs": {"a": {}}})
     assert any(AGGREGATE_JOB_ID in error for error in errors)
+
+
+def test_aggregate_needs_exempts_direct_and_transitive_dependents() -> None:
+    workflow = _needs_workflow(["a"], ["a"])
+    workflow["jobs"]["direct"] = {"needs": AGGREGATE_JOB_ID}
+    workflow["jobs"]["transitive"] = {"needs": ["direct"]}
+    assert validate_aggregate_needs(workflow) == []
+
+
+def test_aggregate_needs_still_requires_unrelated_jobs() -> None:
+    workflow = _needs_workflow(["a"], ["a"])
+    workflow["jobs"]["direct"] = {"needs": AGGREGATE_JOB_ID}
+    workflow["jobs"]["unrelated"] = {}
+    errors = validate_aggregate_needs(workflow)
+    assert any("missing jobs" in error for error in errors)
+    assert any("'unrelated'" in error for error in errors)
+
+
+def test_aggregate_needs_rejects_dependent_job_listed_in_needs() -> None:
+    workflow = _needs_workflow(["a"], ["a"])
+    workflow["jobs"]["direct"] = {"needs": AGGREGATE_JOB_ID}
+    workflow["jobs"][AGGREGATE_JOB_ID]["needs"] = ["a", "direct"]
+    errors = validate_aggregate_needs(workflow)
+    assert any("unknown or self" in error for error in errors)
+    assert any("'direct'" in error for error in errors)
+
+
+def _permissions_workflow(jobs: dict[str, Any]) -> dict[str, Any]:
+    return {"permissions": {}, "jobs": jobs}
+
+
+def test_deploy_permissions_accepts_only_deploy_with_write() -> None:
+    workflow = _permissions_workflow(
+        {
+            "build-site": {"permissions": {"contents": "read"}},
+            DEPLOY_JOB_ID: {
+                "permissions": {
+                    "pages": "write",
+                    "id-token": "write",
+                }
+            },
+        }
+    )
+    assert validate_deploy_permissions(workflow) == []
+
+
+def test_deploy_permissions_rejects_other_job_pages_write() -> None:
+    workflow = _permissions_workflow(
+        {"build-site": {"permissions": {"pages": "write"}}}
+    )
+    errors = validate_deploy_permissions(workflow)
+    assert any(
+        "'build-site'" in error and "pages" in error for error in errors
+    )
+
+
+def test_deploy_permissions_rejects_other_job_id_token_write() -> None:
+    workflow = _permissions_workflow(
+        {"security": {"permissions": {"id-token": "write"}}}
+    )
+    errors = validate_deploy_permissions(workflow)
+    assert any(
+        "'security'" in error and "id-token" in error for error in errors
+    )
+
+
+def test_deploy_permissions_rejects_workflow_write_all() -> None:
+    workflow = _permissions_workflow({})
+    workflow["permissions"] = "write-all"
+    errors = validate_deploy_permissions(workflow)
+    assert any("write-all" in error for error in errors)
+
+
+def test_deploy_job_requires_aggregate_dependency() -> None:
+    workflow = _permissions_workflow(
+        {DEPLOY_JOB_ID: {"needs": ["build-site"]}}
+    )
+    errors = validate_deploy_job(workflow)
+    assert any(AGGREGATE_JOB_ID in error for error in errors)
+
+
+def test_deploy_job_accepts_aggregate_dependency() -> None:
+    workflow = _permissions_workflow(
+        {DEPLOY_JOB_ID: {"needs": [AGGREGATE_JOB_ID, "build-site"]}}
+    )
+    assert validate_deploy_job(workflow) == []
+
+
+def test_deploy_job_rejects_missing_deploy_job() -> None:
+    errors = validate_deploy_job(_permissions_workflow({}))
+    assert any(DEPLOY_JOB_ID in error for error in errors)
 
 
 def test_repository_configuration_is_valid() -> None:
