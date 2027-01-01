@@ -33,6 +33,20 @@ def test_generate_creates_mirror_project_tree(tmp_path: Path) -> None:
     assert "tracking_uri: sqlite:///mlflow.db" in project_yaml
 
 
+def test_template_pyproject_parses_as_toml() -> None:
+    # Arrange — the dependency graph parses committed manifests before
+    # rendering; the unrendered template file itself must be valid TOML.
+    template_pyproject = (
+        TEMPLATE_DIR / "{{ cookiecutter.project_slug }}" / "pyproject.toml"
+    )
+
+    # Act
+    parsed = tomllib.loads(template_pyproject.read_text(encoding="utf-8"))
+
+    # Assert
+    assert "project" in parsed
+
+
 def test_generated_project_passes_ruff_gates(tmp_path: Path) -> None:
     # Arrange
     generated = generate("dummy_test_proj", tmp_path)
