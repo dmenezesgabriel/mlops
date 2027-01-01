@@ -1,5 +1,5 @@
 [project]
-name = "{{ cookiecutter.project_slug | replace("_", "-") }}"
+name = "{{ cookiecutter.project_slug | replace('_', '-') }}"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
@@ -32,7 +32,7 @@ notebooks = [
 mlops-shared = { workspace = true }
 
 [tool.deptry.package_module_name_map]
-{{ cookiecutter.project_slug | replace("_", "-") }} = "{{ cookiecutter.project_slug }}"
+"{{ cookiecutter.project_slug | replace('_', '-') }}" = "{{ cookiecutter.project_slug }}"
 mlops-shared = "mlops_shared"
 
 [tool.deptry.per_rule_ignores]
