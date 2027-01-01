@@ -409,7 +409,7 @@ jobs:
           detect = needs.get("detect-site-inputs", {})
           detect_succeeded = detect.get("result") == "success"
           site = (detect.get("outputs") or {}).get("site")
-          site_may_skip = detect_succeeded and site != "true"
+          site_may_skip = detect_succeeded and site == "false"
 
           failures = []
           for job, details in sorted(needs.items()):

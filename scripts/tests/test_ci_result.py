@@ -35,11 +35,17 @@ def _decision_script() -> str:
     raise AssertionError("ci-result job has no step passing NEEDS_JSON")
 
 
-def _needs(site: str, results: dict[str, str] | None = None) -> dict[str, Any]:
+def _needs(
+    site: str | None, results: dict[str, str] | None = None
+) -> dict[str, Any]:
     overrides = results or {}
     needs: dict[str, Any] = {}
     for job_id in JOB_IDS:
-        outputs = {"site": site} if job_id == "detect-site-inputs" else {}
+        outputs = (
+            {"site": site}
+            if job_id == "detect-site-inputs" and site is not None
+            else {}
+        )
         needs[job_id] = {
             "result": overrides.get(job_id, "success"),
             "outputs": outputs,
@@ -77,6 +83,30 @@ def test_docs_only_pr_with_site_jobs_skipped_passes() -> None:
 
 def test_site_true_with_site_jobs_skipped_fails() -> None:
     needs = _needs("true", {"build-site": "skipped", "site-smoke": "skipped"})
+    result = _run_decision(needs, event="pull_request")
+    assert result.returncode != 0
+    assert "build-site" in result.stdout
+    assert "site-smoke" in result.stdout
+
+
+def test_missing_site_output_with_site_jobs_skipped_fails() -> None:
+    needs = _needs(None, {"build-site": "skipped", "site-smoke": "skipped"})
+    result = _run_decision(needs, event="pull_request")
+    assert result.returncode != 0
+    assert "build-site" in result.stdout
+    assert "site-smoke" in result.stdout
+
+
+def test_empty_site_output_with_site_jobs_skipped_fails() -> None:
+    needs = _needs("", {"build-site": "skipped", "site-smoke": "skipped"})
+    result = _run_decision(needs, event="pull_request")
+    assert result.returncode != 0
+    assert "build-site" in result.stdout
+    assert "site-smoke" in result.stdout
+
+
+def test_unknown_site_output_with_site_jobs_skipped_fails() -> None:
+    needs = _needs("True", {"build-site": "skipped", "site-smoke": "skipped"})
     result = _run_decision(needs, event="pull_request")
     assert result.returncode != 0
     assert "build-site" in result.stdout

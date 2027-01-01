@@ -13,7 +13,7 @@ HOST_GID ?= $(shell id -g)
 # of the gate output measured on 2026-10-10. Sub-makes inherit MAKEFLAGS, and each package loop names
 # the package when it fails, so the failing directory stays visible.
 MAKEFLAGS += --no-print-directory
-.PHONY: install scaffold format lint type-check test test-fast test-slow print-test-groups test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
+.PHONY: install scaffold format lint type-check test test-fast print-test-groups test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
 SITE_CONFIG ?= site/site.yaml
 SITE_OUTPUT ?= site/build
 
@@ -57,11 +57,6 @@ test:
 
 test-fast:
 	for package in $(FAST_TEST_PACKAGES); do \
-		$(MAKE) -C $$package test || { echo "$@: failed in $$package" >&2; exit 1; }; \
-	done
-
-test-slow:
-	for package in $(SLOW_TEST_PACKAGES); do \
 		$(MAKE) -C $$package test || { echo "$@: failed in $$package" >&2; exit 1; }; \
 	done
 
