@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail CI when test groups, the slow matrix, or aggregate needs drift.
+"""Fail CI when test groups, matrix needs, or lock scan coverage drift.
 
 Usage: uv run python scripts/ci_config_check.py
 """
@@ -8,17 +8,48 @@ from __future__ import annotations
 
 import subprocess
 import sys
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
 import yaml
+from dependency_locks import tracked_dependency_locks
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "ci.yml"
+SECURITY_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "security.yml"
 AGGREGATE_JOB_ID = "ci-result"
 SLOW_TEST_JOB_ID = "test-slow"
 DEPLOY_JOB_ID = "deploy"
 FORBIDDEN_DEPLOY_PERMISSIONS = ("pages", "id-token")
+REQUIREMENTS_PREFIX = "requirements.txt:"
+UNSCANNED_LOCKS: dict[str, str] = {
+    "libs/sagemaker-local/docker/requirements/california-inference.txt": (
+        "G-356: lightgbm 4.6.0 advisory has no fixed "
+        "release; owner decision pending"
+    ),
+    "libs/sagemaker-local/docker/requirements/california-train.txt": (
+        "G-356: lightgbm 4.6.0 advisory has no fixed "
+        "release; owner decision pending"
+    ),
+    "libs/sagemaker-local/docker/requirements/electricity-inference.txt": (
+        "G-356: pillow 13.0.0 advisory has no fixed "
+        "release; owner decision pending"
+    ),
+    "libs/sagemaker-local/docker/requirements/electricity-train.txt": (
+        "G-356: pillow 13.0.0 advisory has no fixed "
+        "release; owner decision pending"
+    ),
+    "libs/sagemaker-local/docker/requirements/standard.txt": (
+        "G-356: lightgbm 4.6.0 and pillow 13.0.0 advisories have no fixed "
+        "release; owner decision pending"
+    ),
+    "projects/electricity_price_streaming/docker/flink/requirements.txt": (
+        "G-357: pyarrow, protobuf, orjson, httplib2, setuptools and "
+        "dnspython advisories cannot be fixed inside apache-flink 1.20 and "
+        "Python 3.10"
+    ),
+}
 
 
 def read_make_test_groups(root: Path) -> dict[str, list[str]]:
@@ -234,6 +265,86 @@ def validate_deploy_job(workflow: dict[str, Any]) -> list[str]:
     return []
 
 
+def _normalize_osv_lock_entry(entry: str) -> str:
+    if entry.startswith(REQUIREMENTS_PREFIX):
+        return entry[len(REQUIREMENTS_PREFIX) :]
+    return entry
+
+
+def read_osv_lockfiles(workflow: dict[str, Any]) -> list[str] | None:
+    job = workflow.get("jobs", {}).get("security")
+    if not isinstance(job, dict):
+        return None
+    with_block = job.get("with")
+    if not isinstance(with_block, dict):
+        return None
+    value = with_block.get("osv_lockfiles")
+    if not isinstance(value, str):
+        return None
+    return value.split()
+
+
+def validate_lock_coverage(
+    tracked_locks: Iterable[str],
+    osv_entries: Iterable[str],
+    unscanned: Mapping[str, str],
+) -> list[str]:
+    tracked = set(tracked_locks)
+    osv_paths = [_normalize_osv_lock_entry(entry) for entry in osv_entries]
+    osv_set = set(osv_paths)
+    unscanned_set = set(unscanned)
+    errors: list[str] = []
+    missing = sorted(tracked - osv_set - unscanned_set)
+    if missing:
+        errors.append(
+            "tracked dependency locks missing from osv_lockfiles and "
+            f"UNSCANNED_LOCKS: {missing}"
+        )
+    stale_osv = sorted(osv_set - tracked)
+    if stale_osv:
+        errors.append(
+            f"osv_lockfiles entries have no tracked lock file: {stale_osv}"
+        )
+    stale_unscanned = sorted(unscanned_set - tracked)
+    if stale_unscanned:
+        errors.append(
+            "UNSCANNED_LOCKS entries have no tracked lock file: "
+            f"{stale_unscanned}"
+        )
+    overlap = sorted(osv_set & unscanned_set)
+    if overlap:
+        errors.append(
+            "locks listed in both osv_lockfiles and UNSCANNED_LOCKS: "
+            f"{overlap}"
+        )
+    duplicates = _list_duplicates(osv_paths)
+    if duplicates:
+        errors.append(f"osv_lockfiles lists duplicate locks: {duplicates}")
+    missing_reasons = sorted(
+        path for path, reason in unscanned.items() if not reason.strip()
+    )
+    if missing_reasons:
+        errors.append(
+            f"UNSCANNED_LOCKS entries have no reason: {missing_reasons}"
+        )
+    return errors
+
+
+def validate_workflow_lock_coverage(
+    workflow: dict[str, Any],
+    tracked_locks: Iterable[str],
+    unscanned: Mapping[str, str],
+) -> list[str]:
+    osv_entries = read_osv_lockfiles(workflow)
+    if osv_entries is None:
+        return [
+            f"{SECURITY_WORKFLOW_PATH.name} has no "
+            "jobs.security.with.osv_lockfiles string; expected a "
+            "space-separated lock list"
+        ]
+    return validate_lock_coverage(tracked_locks, osv_entries, unscanned)
+
+
 def check_repository(root: Path = REPO_ROOT) -> list[str]:
     groups = read_make_test_groups(root)
     expected_keys = ["packages", "fast", "slow"]
@@ -245,6 +356,11 @@ def check_repository(root: Path = REPO_ROOT) -> list[str]:
         ]
     workflow_path = root / ".github" / "workflows" / "ci.yml"
     workflow = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
+    security_workflow = yaml.safe_load(
+        (root / ".github" / "workflows" / "security.yml").read_text(
+            encoding="utf-8"
+        )
+    )
     errors = validate_test_partition(
         groups["packages"], groups["fast"], groups["slow"]
     )
@@ -252,6 +368,9 @@ def check_repository(root: Path = REPO_ROOT) -> list[str]:
     errors += validate_aggregate_needs(workflow)
     errors += validate_deploy_permissions(workflow)
     errors += validate_deploy_job(workflow)
+    errors += validate_workflow_lock_coverage(
+        security_workflow, tracked_dependency_locks(root), UNSCANNED_LOCKS
+    )
     return errors
 
 
@@ -260,7 +379,7 @@ def main() -> int:
     if not errors:
         print(
             "CI config check passed: test groups, slow matrix, aggregate "
-            "needs, and deploy permissions are in sync"
+            "needs, deploy permissions, and lock scan coverage are in sync"
         )
         return 0
     for error in errors:
