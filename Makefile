@@ -13,7 +13,7 @@ HOST_GID ?= $(shell id -g)
 # of the gate output measured on 2026-10-10. Sub-makes inherit MAKEFLAGS, and each package loop names
 # the package when it fails, so the failing directory stays visible.
 MAKEFLAGS += --no-print-directory
-.PHONY: install scaffold format lint type-check test test-fast print-test-groups test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
+.PHONY: install scaffold format lint type-check test test-fast print-test-groups test-bdd test-e2e test-videos-docker coverage complexity dependencies architecture security maintainability quality build-site preview-site evaluate-translation render-video check-videos diagrams-build diagrams-render lock-jupyterlab-requirements jupyterlab-build jupyterlab up-% ps down collect preprocess features train tune evaluate deploy monitor mlflow
 SITE_CONFIG ?= site/site.yaml
 SITE_OUTPUT ?= site/build
 
@@ -193,6 +193,14 @@ ps:
 
 down:
 	docker compose down
+
+# Regenerate the JupyterLab image's hashed lock. Target: CPython 3.12, universal
+# so one lock installs on both linux/amd64 and linux/arm64. --no-config keeps
+# the workspace pyproject overrides out of this image's runtime contract.
+lock-jupyterlab-requirements:
+	uv --no-config pip compile --universal --generate-hashes \
+		--python-version 3.12 docker/jupyterlab-requirements.in \
+		--output-file docker/jupyterlab-requirements.txt
 
 jupyterlab-build:
 	GIT_REVISION=$(GIT_REVISION) docker compose build jupyterlab
