@@ -21,4 +21,4 @@ jobs:
       contents: read
     uses: dmenezesgabriel/reusable-actions/.github/workflows/security-repo.yml@118ddf90db1f678a17760a272999e3d93cadea61 # v0.3.0
     with:
-      osv_lockfiles: "uv.lock libs/ssg-mermaid/src/ssg_mermaid/package-lock.json libs/ssg-latex/src/ssg_latex/package-lock.json"
+      osv_lockfiles: "uv.lock libs/ssg-mermaid/src/ssg_mermaid/package-lock.json libs/ssg-latex/src/ssg_latex/package-lock.json requirements.txt:libs/sagemaker-local/docker/requirements/telco-inference.txt requirements.txt:libs/sagemaker-local/docker/requirements/telco-train.txt requirements.txt:libs/sagemaker-local/docker/requirements/wine-inference.txt requirements.txt:libs/sagemaker-local/docker/requirements/wine-train.txt"
