@@ -24,7 +24,7 @@ def _run_detect(
         "GITHUB_OUTPUT": str(output_file),
     }
     result = subprocess.run(
-        [str(DETECT_SCRIPT), "push", "0" * 40, "", head],
+        [str(DETECT_SCRIPT), "push", "", head],
         cwd=repository,
         env=env,
         capture_output=True,

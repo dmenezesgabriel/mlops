@@ -18,9 +18,9 @@
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-event="${1:?usage: detect-site-inputs.sh <event> <before-sha> <base-ref> [head]}"
-base_ref="${3:-}"
-head="${4:-HEAD}"
+event="${1:?usage: detect-site-inputs.sh <event> <base-ref> [head]}"
+base_ref="${2:-}"
+head="${3:-HEAD}"
 base=""
 
 emit() { echo "site=$1" >> "${GITHUB_OUTPUT:?GITHUB_OUTPUT is not set}"; }
@@ -29,7 +29,7 @@ case "$event" in
     push)
         # Compare with what GitHub Pages actually serves, not the previous
         # tip: API errors, no deployment, or an unknown commit all resolve to
-        # site=true below. The before-sha argument is unused on push.
+        # site=true below.
         if ! base="$("$script_dir/latest-deployed-commit.sh")"; then
             echo "Could not resolve latest github-pages deployment; rebuilding site" >&2
             emit true

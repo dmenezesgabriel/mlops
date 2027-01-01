@@ -39,10 +39,9 @@ jobs:
         id: detect
         env:
           EVENT_NAME: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
           BASE_REF: ${{ github.base_ref }}
           GH_TOKEN: ${{ github.token }}
-        run: scripts/detect-site-inputs.sh "$EVENT_NAME" "$BEFORE" "$BASE_REF"
+        run: scripts/detect-site-inputs.sh "$EVENT_NAME" "$BASE_REF"
 
   quality:
     name: Quality Gates
@@ -327,10 +326,6 @@ jobs:
           test -f site/build/latest/pt-BR/index.html
           test -f site/build/latest/nyc-taxi-demand-forecasting/overview.html
 
-      - name: Prepare Pages artifact
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
-        run: touch site/build/.nojekyll
-
       - name: Upload built site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -346,7 +341,6 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/build
-          include-hidden-files: true
 
   site-smoke:
     name: Site Browser Smoke Test
