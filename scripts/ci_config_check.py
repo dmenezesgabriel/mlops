@@ -25,24 +25,24 @@ FORBIDDEN_DEPLOY_PERMISSIONS = ("pages", "id-token")
 REQUIREMENTS_PREFIX = "requirements.txt:"
 UNSCANNED_LOCKS: dict[str, str] = {
     "libs/sagemaker-local/docker/requirements/california-inference.txt": (
-        "G-356: accepts lightgbm 4.6.0 or pillow 13.0.0 advisories with no "
-        "fixed release"
+        "G-356: lightgbm 4.6.0 advisory has no fixed "
+        "release; owner decision pending"
     ),
     "libs/sagemaker-local/docker/requirements/california-train.txt": (
-        "G-356: accepts lightgbm 4.6.0 or pillow 13.0.0 advisories with no "
-        "fixed release"
+        "G-356: lightgbm 4.6.0 advisory has no fixed "
+        "release; owner decision pending"
     ),
     "libs/sagemaker-local/docker/requirements/electricity-inference.txt": (
-        "G-356: accepts lightgbm 4.6.0 or pillow 13.0.0 advisories with no "
-        "fixed release"
+        "G-356: pillow 13.0.0 advisory has no fixed "
+        "release; owner decision pending"
     ),
     "libs/sagemaker-local/docker/requirements/electricity-train.txt": (
-        "G-356: accepts lightgbm 4.6.0 or pillow 13.0.0 advisories with no "
-        "fixed release"
+        "G-356: pillow 13.0.0 advisory has no fixed "
+        "release; owner decision pending"
     ),
     "libs/sagemaker-local/docker/requirements/standard.txt": (
-        "G-356: accepts lightgbm 4.6.0 or pillow 13.0.0 advisories with no "
-        "fixed release"
+        "G-356: lightgbm 4.6.0 and pillow 13.0.0 advisories have no fixed "
+        "release; owner decision pending"
     ),
     "projects/electricity_price_streaming/docker/flink/requirements.txt": (
         "G-357: pyarrow, protobuf, orjson, httplib2, setuptools and "
