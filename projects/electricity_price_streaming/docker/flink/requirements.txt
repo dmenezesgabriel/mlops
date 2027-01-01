@@ -47,7 +47,7 @@ apache-flink==1.20.5 \
     --hash=sha256:a84ea720bcfcac77ed471e05e28fd948aaed77aa7a73bed0e803eab42322afd3 \
     --hash=sha256:df9f3820c670b3310b8d64b6a1232bb7dd45ccb5558d8ff1567cae4af0e3fa53 \
     --hash=sha256:f4ec13b5ac391bb5b868281e1912bc74ddc68ab3e1504c64fbc36cf41df2d69b
-    # via -r docker/flink/requirements.in
+    # via -r requirements.in
 apache-flink-libraries==1.20.5 \
     --hash=sha256:e6aee62ea1a1fe7b32e28894ad079f3f1a50a372a4caac3df52405267f4228c8
     # via apache-flink
@@ -244,9 +244,9 @@ crcmod==1.7 \
 dill==0.3.1.1 \
     --hash=sha256:42d8ef819367516592a825746a18073ced42ca169ab1f5f4044134703e7a049c
     # via apache-beam
-dnspython==2.8.0 \
-    --hash=sha256:01d9bbc4a2d76bf0db7c1f729812ded6d912bd318d3b1cf81d30c0f845dbf3af \
-    --hash=sha256:181d3c6996452cb1189c4046c61599b84a5a86e099562ffde77d26984ff26d0f
+dnspython==2.9.2 \
+    --hash=sha256:8d4d39a513e649d634004ce4d39ade2352efcea472a0247535a5c2d18a9d7ba9 \
+    --hash=sha256:af15f7d385a6ae2fb35a796fde2138004c8c42c7389090e2addc83e3b3340fd8
     # via pymongo
 docopt==0.6.2 \
     --hash=sha256:49b3a825280bd66b3aa83585ef59c4a8c82f2c8a522dbe754a8bc8d08c85c491
@@ -850,10 +850,6 @@ requests==2.34.2 \
 ruamel-yaml==0.19.1 \
     --hash=sha256:27592957fedf6e0b62f281e96effd28043345e0e66001f97683aa9a40c667c93 \
     --hash=sha256:53eb66cd27849eff968ebf8f0bf61f46cdac2da1d1f3576dd4ccee9b25c31993
-    # via apache-flink
-setuptools==81.0.0 \
-    --hash=sha256:487b53915f52501f0a79ccfd0c02c165ffe06631443a886740b91af4b7a5845a \
-    --hash=sha256:fdd925d5c5d9f62e4b74b30d6dd7828ce236fd6ed998a08d81de62ce5a6310d6
     # via apache-flink
 six==1.17.0 \
     --hash=sha256:4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274 \
